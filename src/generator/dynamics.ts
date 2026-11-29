@@ -2,7 +2,6 @@ import { rotatedFillBounds, splitStructureRegions, type Rotation } from './geome
 import type { GeneratedStructure } from './nbt'
 import type { TextFileWriter } from './preview'
 import { BANK_CARD_CUSTOM_DATA, BANK_CARD_ITEM } from './bank'
-import { structurePlanId, type JsonFileWriter } from './controller'
 
 const CONTROLLER_BLOCK = 'minecraft:note_block'
 const CONFIRM_OBJECTIVES = ['bt_confirm1', 'bt_confirm2']
@@ -435,21 +434,14 @@ function addPaymentMacroFiles(put: TextFileWriter) {
     mcfunction(['$give @s minecraft:emerald $(change)']),
   )
 }
-function addDynamicFiles(
-  put: TextFileWriter,
-  structures: GeneratedStructure[],
-  putJson?: JsonFileWriter,
-  packId: string = 'default',
-) {
+function addDynamicFiles(put: TextFileWriter, structures: GeneratedStructure[]) {
   const triggers: string[] = []
   const recipes: string[] = []
-  const packTriggers: string[] = []
-  const packRecipes: string[] = []
 
   addPaymentMacroFiles(put)
 
-  structures.forEach((structure) => {
-    const plan = structurePlanId(structure.analysis.id)
+  structures.forEach((structure, index) => {
+    const plan = index + 1
     const { analysis } = structure
 
     put(
@@ -499,29 +491,6 @@ function addDynamicFiles(
       confirmTwo(structure, plan),
     )
 
-    packTriggers.push(
-      'execute as @a[scores={bt_select=' +
-        plan +
-        '}] run function builder_tables:dynamic/select_' +
-        analysis.id,
-      'execute as @a[scores={bt_confirm1=' +
-        plan +
-        '}] run function builder_tables:dynamic/confirm_1_' +
-        analysis.id,
-      'execute as @a[scores={bt_confirm2=' +
-        plan +
-        '}] run function builder_tables:dynamic/confirm_2_' +
-        analysis.id,
-      'execute as @a[scores={bt_trigger=' +
-        plan +
-        '}] run function builder_tables:dynamic/pay_' +
-        analysis.id,
-      'execute as @a[scores={bt_undo=' +
-        plan +
-        '}] run function builder_tables:dynamic/undo_' +
-        analysis.id,
-    )
-
     triggers.push(
       'execute as @a[scores={bt_trigger=' +
         plan +
@@ -551,14 +520,6 @@ function addDynamicFiles(
       '}]}'
     )
 
-    packRecipes.push(
-      'execute if score @s bt_book matches ' +
-        plan +
-        ' run give @s minecraft:written_book[' +
-        book +
-        ']',
-    )
-
     recipes.push(
       'execute if score @s bt_book matches ' +
         plan +
@@ -569,42 +530,17 @@ function addDynamicFiles(
   })
 
   put(
-    'data/builder_tables/function/pack_' + packId + '/triggers.mcfunction',
-    mcfunction(packTriggers),
-  )
-  put(
-    'data/builder_tables/function/pack_' + packId + '/recipes.mcfunction',
-    mcfunction(packRecipes),
-  )
-
-  if (putJson) {
-    putJson('data/builder_tables/tags/function/pack_triggers.json', {
-      values: ['builder_tables:pack_' + packId + '/triggers'],
-    })
-    putJson('data/builder_tables/tags/function/pack_recipes.json', {
-      values: ['builder_tables:pack_' + packId + '/recipes'],
-    })
-  }
-
-  put(
     'data/builder_tables/function/dynamic_triggers.mcfunction',
     mcfunction(
-      [
-        '# Dynamic triggers',
-        'function #builder_tables:pack_triggers',
-        ...triggers,
+      triggers.concat([
         'scoreboard players reset @a[scores={bt_trigger=1..}] bt_trigger',
         'scoreboard players reset @a[scores={bt_undo=1..}] bt_undo',
-      ],
+      ]),
     ),
   )
   put(
     'data/builder_tables/function/give_recipe.mcfunction',
-    mcfunction([
-      '# Recipes',
-      'function #builder_tables:pack_recipes',
-      ...recipes,
-    ]),
+    mcfunction(recipes),
   )
 }
 
@@ -617,21 +553,24 @@ function addControllerFunctions(
       'Coloca un Bloque de Planificación y haz clic en él.',
       'Este Bloque de Planificación pertenece a otro jugador.',
     ),
-    'execute if score @s bt_active matches 1.. run function #builder_tables:menu/open_plan',
-    ...structures.map(
-      (structure) =>
-        'execute if score @s bt_active matches ' +
-        structurePlanId(structure.analysis.id) +
-        ' run dialog show @s builder_tables:plan_' +
-        structure.analysis.id,
-    ),
-    'execute if score @s bt_active matches 0 run function builder_tables:controller/open_catalog',
+    'execute if score @s bt_active matches 0 run dialog show @s builder_tables:catalogo',
   ]
+
+  structures.forEach((structure, index) => {
+    const plan = index + 1
+    const id = structure.analysis.id
+
+    opens.push(
+      'execute if score @s bt_active matches ' +
+        plan +
+        ' run dialog show @s builder_tables:plan_' +
+        id,
+    )
+  })
 
   const tick = [
     'function builder_tables_generated:controller_block/validate',
     'execute as @a unless score @s bt_rot_state matches 0.. run scoreboard players set @s bt_rot_state 0',
-    'scoreboard players enable @a bt_next_pack',
     'scoreboard players enable @a bt_trigger',
     'scoreboard players enable @a bt_undo',
     'scoreboard players enable @a bt_rot',
@@ -647,29 +586,26 @@ function addControllerFunctions(
     tick.push('scoreboard players enable @a ' + objective)
   })
   tick.push(
-    'function #builder_tables:pack_triggers',
-    'execute as @a[scores={bt_next_pack=1..}] run function builder_tables:controller/next_pack',
-    'scoreboard players reset @a[scores={bt_next_pack=1..}] bt_next_pack',
     ...structures.map(
-      (structure) =>
+      (structure, index) =>
         'execute as @a[scores={bt_select=' +
-        structurePlanId(structure.analysis.id) +
+        (index + 1) +
         '}] run function builder_tables:dynamic/select_' +
         structure.analysis.id,
     ),
     'scoreboard players reset @a[scores={bt_select=1..}] bt_select',
     ...structures.map(
-      (structure) =>
+      (structure, index) =>
         'execute as @a[scores={bt_confirm1=' +
-        structurePlanId(structure.analysis.id) +
+        (index + 1) +
         '}] run function builder_tables:dynamic/confirm_1_' +
         structure.analysis.id,
     ),
     'scoreboard players reset @a[scores={bt_confirm1=1..}] bt_confirm1',
     ...structures.map(
-      (structure) =>
+      (structure, index) =>
         'execute as @a[scores={bt_confirm2=' +
-        structurePlanId(structure.analysis.id) +
+        (index + 1) +
         '}] run function builder_tables:dynamic/confirm_2_' +
         structure.analysis.id,
     ),
@@ -713,26 +649,6 @@ function addControllerFunctions(
     mcfunction(opens),
   )
   put(
-    'data/builder_tables/function/controller/open_catalog.mcfunction',
-    mcfunction([
-      'scoreboard players set #installed_packs bt_pack_count 0',
-      'function #builder_tables:menu/register_pack',
-      'execute unless score #active_pack bt_pack_index matches 1.. run scoreboard players set #active_pack bt_pack_index 1',
-      'execute if score #active_pack bt_pack_index > #installed_packs bt_pack_count run scoreboard players set #active_pack bt_pack_index 1',
-      'function #builder_tables:menu/open_pack_by_index',
-      'execute if score #installed_packs bt_pack_count matches ..0 run dialog show @s builder_tables:catalogo',
-    ]),
-  )
-  put(
-    'data/builder_tables/function/controller/next_pack.mcfunction',
-    mcfunction([
-      'scoreboard players add #active_pack bt_pack_index 1',
-      'execute if score #active_pack bt_pack_index > #installed_packs bt_pack_count run scoreboard players set #active_pack bt_pack_index 1',
-      'function #builder_tables:menu/open_pack_by_index',
-      'execute if score #installed_packs bt_pack_count matches 1 run title @s actionbar {"text":"Solo hay 1 paquete de planos instalado","color":"yellow"}',
-    ]),
-  )
-  put(
     'data/builder_tables/function/controller/exit.mcfunction',
     mcfunction([
       ...planOwnerGuard(
@@ -773,9 +689,7 @@ function addControllerFunctions(
 export function addDynamicAssets(
   put: TextFileWriter,
   structures: GeneratedStructure[],
-  putJson?: JsonFileWriter,
-  packId: string = 'default',
 ) {
-  addDynamicFiles(put, structures, putJson, packId)
+  addDynamicFiles(put, structures)
   addControllerFunctions(put, structures)
 }

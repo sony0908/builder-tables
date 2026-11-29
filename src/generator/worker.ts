@@ -37,11 +37,7 @@ async function handle(request: WorkerRequest) {
       return
     }
 
-    const result = await generateArchive(
-      request.structures,
-      request.targetVersion,
-      request.packageName,
-    )
+    const result = await generateArchive(request.structures, request.targetVersion)
     scope.postMessage(
       {
         type: 'generated',
@@ -50,7 +46,6 @@ async function handle(request: WorkerRequest) {
         archive: result.archive,
         report: result.report,
         structures: result.structures,
-        archiveFileName: result.fileName,
       },
       [result.archive],
     )
