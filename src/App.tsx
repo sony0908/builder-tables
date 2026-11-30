@@ -1271,6 +1271,47 @@ function App() {
         </ol>
       </section>
 
+      <section id="mob-capsule" className="installation-guide" style={{ marginTop: '18px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-start' }}>
+          <div>
+            <span className="eyebrow" style={{ color: '#9333ea' }}>Datapack Complementario · 1.20.1</span>
+            <h2>Cápsula de Mobs (Captura y Liberación)</h2>
+            <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: 'var(--muted)' }}>
+              Encapsula criaturas en un ítem reutilizable conservando su vida, nombre, domesticación y oficios. Compatible con Forge y Aternos.
+            </p>
+          </div>
+          <a
+            className="base-download"
+            href="/downloads/BuilderTables_MobCapsule_1.20.1.zip"
+            download="BuilderTables_MobCapsule_1.20.1.zip"
+            style={{ background: '#9333ea', marginTop: '4px' }}
+          >
+            <Download size={16} />
+            Descargar Cápsula de Mobs (.ZIP)
+          </a>
+        </div>
+        <ol>
+          <li>
+            <span style={{ background: '#f3e8ff', color: '#7e22ce' }}>1</span>
+            <p>
+              <strong>Crafteo Survival:</strong> 4 lingotes de hierro en las esquinas, 4 de redstone en cruz y 1 perla de ender al centro.
+            </p>
+          </li>
+          <li>
+            <span style={{ background: '#f3e8ff', color: '#7e22ce' }}>2</span>
+            <p>
+              <strong>Capturar:</strong> Haz clic derecho apuntando a cualquier criatura (hasta 5 bloques) para guardarla con todo su NBT y tooltip.
+            </p>
+          </li>
+          <li>
+            <span style={{ background: '#f3e8ff', color: '#7e22ce' }}>3</span>
+            <p>
+              <strong>Liberar:</strong> Vuelve a hacer clic derecho apuntando al suelo para invocar al mob intacto y recuperar tu cápsula vacía.
+            </p>
+          </li>
+        </ol>
+      </section>
+
       <section id="guide" className="installation-guide">
         <div>
           <span className="eyebrow">Instalación</span>
