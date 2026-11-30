@@ -5,6 +5,7 @@ import { addDynamicAssets } from './dynamics'
 import { addPreviewFiles } from './preview'
 import { addBankAssets } from './bank'
 import { addSurveyorAssets } from './surveyor'
+import { addLegacy1201Assets } from './legacy-1201'
 import { SURVIVAL_POLICY_METADATA } from './survival-policy'
 import type { StructureAnalysis, WorkerStructureInput } from './types'
 import { getVersionProfile, type MinecraftVersion } from './version-profiles'
@@ -45,42 +46,13 @@ export async function generateArchive(
   if (profile.supportedFormats) {
     packObject.supported_formats = profile.supportedFormats
   }
-  packObject.min_format = profile.packFormat
-  packObject.max_format = profile.packFormat
+  if (targetVersion !== '1.20.1') {
+    packObject.min_format = profile.packFormat
+    packObject.max_format = profile.packFormat
+  }
 
   putJson('pack.mcmeta', {
     pack: packObject,
-  })
-  putJson('data/minecraft/tags/function/load.json', {
-    values: [
-      'builder_tables:init',
-      'builder_tables_generated:init',
-      'builder_tables_generated:controller_block/init',
-      'builder_tables_generated:bank/init',
-      'builder_tables_generated:surveyor/init',
-    ],
-  })
-  putJson('data/minecraft/tags/function/tick.json', {
-    values: [
-      'builder_tables:tick',
-      'builder_tables_generated:bank/tick',
-      'builder_tables_generated:surveyor/tick',
-    ],
-  })
-
-  structures.forEach((structure) => {
-    files[
-      'data/builder_tables/structure/' + structure.analysis.id + '.nbt'
-    ] = structure.construction
-    structure.previewParts.forEach((part) => {
-      files[
-        'data/builder_tables_generated/structure/preview/' +
-          structure.analysis.id +
-          '/part_' +
-          part.index +
-          '.nbt'
-      ] = part.template
-    })
   })
 
   putJson('builder_tables_survival_policy_26_2.json', {
@@ -93,11 +65,47 @@ export async function generateArchive(
     })),
   })
 
-  addControllerAssets(put, putJson, structures)
-  addDynamicAssets(put, structures)
-  addPreviewFiles(put, structures)
-  addBankAssets(put, putJson, structures)
-  addSurveyorAssets(put, putJson)
+  if (targetVersion === '1.20.1') {
+    addLegacy1201Assets(put, putJson, files, structures)
+  } else {
+    putJson('data/minecraft/tags/function/load.json', {
+      values: [
+        'builder_tables:init',
+        'builder_tables_generated:init',
+        'builder_tables_generated:controller_block/init',
+        'builder_tables_generated:bank/init',
+        'builder_tables_generated:surveyor/init',
+      ],
+    })
+    putJson('data/minecraft/tags/function/tick.json', {
+      values: [
+        'builder_tables:tick',
+        'builder_tables_generated:bank/tick',
+        'builder_tables_generated:surveyor/tick',
+      ],
+    })
+
+    structures.forEach((structure) => {
+      files[
+        'data/builder_tables/structure/' + structure.analysis.id + '.nbt'
+      ] = structure.construction
+      structure.previewParts.forEach((part) => {
+        files[
+          'data/builder_tables_generated/structure/preview/' +
+            structure.analysis.id +
+            '/part_' +
+            part.index +
+            '.nbt'
+        ] = part.template
+      })
+    })
+
+    addControllerAssets(put, putJson, structures)
+    addDynamicAssets(put, structures)
+    addPreviewFiles(put, structures)
+    addBankAssets(put, putJson, structures)
+    addSurveyorAssets(put, putJson)
+  }
 
   const report = [
     'BUILDER TABLES ' + targetVersion + ' - BLOQUE DE PLANIFICACIÓN',

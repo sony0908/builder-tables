@@ -3,6 +3,7 @@ export type MinecraftVersion =
   | '1.21.4'
   | '1.21.2'
   | '1.21'
+  | '1.20.1'
   | '26.1'
   | '26.3'
 
@@ -67,6 +68,16 @@ export const VERSION_PROFILES: readonly VersionProfile[] = [
     baseArchive: '/downloads/BuilderTables_1.21_controller_menu_v2.zip',
     generatedArchive: 'BuilderTables_1.21_generated.zip',
     storageKey: 'builder-tables-base-1-21',
+  },
+  {
+    id: '1.20.1',
+    label: 'Java 1.20 - 1.20.1 (Forge / Fabric / Aternos)',
+    packFormat: [15, 0],
+    packFormatNumber: 15,
+    stability: 'stable',
+    baseArchive: '/downloads/BuilderTables_1.20.1_controller_menu_v2.zip',
+    generatedArchive: 'BuilderTables_1.20.1_generated.zip',
+    storageKey: 'builder-tables-base-1-20-1',
   },
   {
     id: '26.1',
